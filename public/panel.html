@@ -1,10 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel del Prestador | Servicio Social</title>
+    <title>Control de Horas del Prestador | BUAP</title>
+
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="calendario.css">
     <link rel="stylesheet" href="hora.css">
@@ -14,193 +16,328 @@
     <main class="page">
         <section class="card wide">
 
-            <div class="panel-header-top">
-                <div class="header panel-header-info">
-                    <div class="logo">BUAP</div>
-                    <h1>Panel del Prestador</h1>
-                    <p>Consulta tus horas, registra entradas, salidas y agrega horas manualmente.</p>
-                </div>
+            <!-- ENCABEZADO -->
+            <header class="encabezado-prestador">
 
-                <a href="index.html" class="link-cambiar-usuario">Cambiar usuario</a>
-            </div>
-
-            <div class="student-info">
-                <p>Prestador actual:</p>
-                <h2 id="nombrePrestadorPanel">Cargando...</h2>
-            </div>
-
-            <section id="avisoEstatusPrestador" class="aviso-estatus-prestador hidden">
-                <span id="etiquetaEstatusPrestador">Finalizado</span>
-                <h2 id="tituloAvisoEstatus">Servicio social finalizado</h2>
-                <p id="textoAvisoEstatus">
-                    Este prestador ya fue marcado como finalizado por el responsable.
-                </p>
-            </section>
-
-            <!-- RESUMEN PERSONAL -->
-            <section id="resumen" class="summary hidden">
-                <h2>Resumen personal</h2>
-
-                <div class="stats">
-                    <div>
-                        <span>Horas acumuladas</span>
-                        <strong id="horasAcumuladas">0</strong>
-                    </div>
+                <div class="marca-prestador">
+                    <div class="logo-prestador">BUAP</div>
 
                     <div>
-                        <span>Horas faltantes</span>
-                        <strong id="horasFaltantes">0</strong>
-                    </div>
-
-                    <div>
-                        <span>Horario</span>
-                        <strong id="horarioTexto">---</strong>
+                        <span class="marca-subtitulo">
+                            BUAP · Servicio Social
+                        </span>
+                        <h1>Control de Horas del Prestador</h1>
                     </div>
                 </div>
-            </section>
 
-            <!-- REGISTRO AUTOMÁTICO -->
-            <section id="bloqueRegistroDia" class="section-block">
-                <details class="bloque-desplegable" close>
-                    <summary>
-                        <span>Registro del día</span>
+                <div class="acciones-encabezado-prestador">
 
-                    </summary>
-
-                    <div class="contenido-desplegable">
-                        <p>Marca tu entrada o salida del día actual.</p>
-
-                        <div class="form">
-                            <label for="actividad">Actividad realizada</label>
-                            <input type="text" id="actividad" placeholder="Ejemplo: Revisión de equipos">
-
-                            <div class="buttons">
-                                <button id="btnEntrada">Marcar entrada</button>
-                                <button id="btnSalida" class="danger">Marcar salida</button>
-                            </div>
-                        </div>
-                    </div>
-                </details>
-            </section>
-
-            <hr>
-
-            <!-- REGISTRO MANUAL -->
-            <section id="bloqueRegistroManual" class="section-block">
-                <h2>Registro Manual</h2>
-                <p>Registra aquí las horas realizadas durante el servicio social.</p>
-
-                <div class="form">
-                    <label for="fechaManual">Fecha</label>
-                    <input type="date" id="fechaManual">
-
-                    <div class="horario-grid">
-                        <div>
-                            <label for="entradaManual">Hora de entrada</label>
-                            <input type="time" id="entradaManual">
-                        </div>
-
-                        <div>
-                            <label for="salidaManual">Hora de salida</label>
-                            <input type="time" id="salidaManual">
-                        </div>
-                    </div>
-
-                    <label for="actividadManual">Actividad realizada</label>
-                    <input type="text" id="actividadManual" placeholder="Ejemplo: Mantenimiento preventivo">
-
-                    <button id="btnRegistroManual" class="secondary-btn">Agregar horas</button>
-                </div>
-            </section>
-
-            <p id="mensaje" class="mensaje"></p>
-
-            <!-- FORMULARIO DE EDICIÓN -->
-            <section id="formEditarRegistro" class="summary hidden">
-                <h2>Editar registro</h2>
-                <p>Corrige la fecha, horario o actividad del registro seleccionado.</p>
-
-                <input type="hidden" id="registroEditandoId">
-
-                <div class="form">
-                    <label for="editarFecha">Fecha</label>
-                    <input type="date" id="editarFecha">
-
-                    <div class="horario-grid">
-                        <div>
-                            <label for="editarEntrada">Hora de entrada</label>
-                            <input type="time" id="editarEntrada">
-                        </div>
-
-                        <div>
-                            <label for="editarSalida">Hora de salida</label>
-                            <input type="time" id="editarSalida">
-                        </div>
-                    </div>
-
-                    <label for="editarActividad">Actividad realizada</label>
-                    <input type="text" id="editarActividad" placeholder="Ejemplo: Mantenimiento preventivo">
-
-                    <div class="buttons">
-                        <button id="btnGuardarEdicion" type="button">Actualizar registro</button>
-                        <button id="btnCancelarEdicion" type="button" class="danger">Cancelar</button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ÚLTIMOS REGISTROS -->
-            <section class="summary">
-                <div class="section-title-actions">
-                    <div>
-                        <h2>Últimos registros</h2>
-                        <p>Se muestran tus 10 registros más recientes.</p>
-                    </div>
-
-                    <button id="btnVerHistorialCompleto" type="button" class="secondary-btn">
+                    <button
+                        id="btnVerHistorialCompleto"
+                        type="button"
+                        class="btn-historial-superior"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="18" height="18"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M12 7v5l3 2"/>
+                        </svg>
                         Ver historial
                     </button>
+
+                    <a href="index.html" class="link-cambiar-usuario">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="18" height="18"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <path d="m16 17 5-5-5-5"/>
+                            <path d="M21 12H9"/>
+                        </svg>
+                        Cambiar usuario
+                    </a>
+
+                </div>
+            </header>
+
+            <!-- VISTA PRINCIPAL -->
+            <div id="vistaInicioPrestador">
+
+                <div class="bienvenida-prestador">
+                    <p>Bienvenido</p>
+
+                    <h2 id="nombrePrestadorPanel">
+                        Cargando...
+                    </h2>
+
+                    <span>
+                        Consulta tu avance y administra tus registros
+                        de servicio social.
+                    </span>
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha</th>
-                            <th>Entrada</th>
-                            <th>Salida</th>
-                            <th>Horas</th>
-                            <th>Actividad</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaRegistros"></tbody>
-                </table>
-            </section>
+                <!-- AVISO DE ESTATUS -->
+                <section
+                    id="avisoEstatusPrestador"
+                    class="aviso-estatus-prestador hidden"
+                >
+                    <span id="etiquetaEstatusPrestador">
+                        Finalizado
+                    </span>
 
-            <!-- HISTORIAL COMPLETO DEL PRESTADOR -->
-            <section id="historialCompletoSection" class="summary hidden">
-                <div class="section-title-actions">
-                    <div>
-                        <h2>Historial</h2>
-                        <p>Aquí puedes consultar todos tus registros guardados.</p>
+                    <h2 id="tituloAvisoEstatus">
+                        Servicio social finalizado
+                    </h2>
+
+                    <p id="textoAvisoEstatus">
+                        Este prestador ya fue marcado como finalizado
+                        por el responsable.
+                    </p>
+                </section>
+
+                <!-- RESUMEN PERSONAL -->
+                <section id="resumen" class="summary hidden">
+                    <h2>Resumen personal</h2>
+
+                    <div class="stats">
+
+                        <div>
+                            <span>Horas acumuladas</span>
+                            <strong id="horasAcumuladas">0</strong>
+                        </div>
+
+                        <div>
+                            <span>Horas faltantes</span>
+                            <strong id="horasFaltantes">0</strong>
+                        </div>
+
+                        <div>
+                            <span>Horario</span>
+                            <strong id="horarioTexto">---</strong>
+                        </div>
+
+                    </div>
+                </section>
+
+                <hr>
+
+                <!-- REGISTRAR HORAS -->
+                <section
+                    id="bloqueRegistroManual"
+                    class="section-block registrar-horas-card"
+                >
+
+                    <div class="registrar-horas-encabezado">
+                        <h2>Registrar horas</h2>
+
+                        <p>
+                            Selecciona la fecha, indica tu horario
+                            y describe la actividad realizada.
+                        </p>
                     </div>
 
-                    <button id="btnOcultarHistorialCompleto" type="button" class="danger">
-                        Ocultar historial
+                    <div class="contenido-desplegable">
+
+                        <div class="form">
+
+                            <label for="fechaManual">Fecha</label>
+                            <input
+                                type="date"
+                                id="fechaManual"
+                            >
+
+                            <div class="horario-grid">
+
+                                <div>
+                                    <label for="entradaManual">
+                                        Hora de entrada
+                                    </label>
+                                    <input
+                                        type="time"
+                                        id="entradaManual"
+                                    >
+                                </div>
+
+                                <div>
+                                    <label for="salidaManual">
+                                        Hora de salida
+                                    </label>
+                                    <input
+                                        type="time"
+                                        id="salidaManual"
+                                    >
+                                </div>
+
+                            </div>
+
+                            <label for="actividadManual">
+                                Actividad realizada
+                            </label>
+
+                            <input
+                                type="text"
+                                id="actividadManual"
+                                placeholder="Ejemplo: Mantenimiento preventivo"
+                            >
+
+                            <button
+                                id="btnRegistroManual"
+                                type="button"
+                                class="secondary-btn"
+                            >
+                                Agregar horas
+                            </button>
+
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- MENSAJES VISIBLES EN AMBAS VISTAS -->
+            <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+
+            <!-- VISTA DE HISTORIAL -->
+            <section
+                id="historialCompletoSection"
+                class="summary hidden"
+            >
+
+                <div class="section-title-actions">
+
+                    <div>
+                        <h2>Mi historial de servicio social</h2>
+                        <p>
+                            Consulta todos tus registros guardados.
+                        </p>
+                    </div>
+
+                    <button
+                        id="btnOcultarHistorialCompleto"
+                        type="button"
+                        class="btn-volver-inicio"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="18" height="18"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="m12 19-7-7 7-7"/>
+                            <path d="M19 12H5"/>
+                        </svg>
+                        Volver al inicio
                     </button>
+
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha</th>
-                            <th>Entrada</th>
-                            <th>Salida</th>
-                            <th>Horas</th>
-                            <th>Actividad</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tablaHistorialCompletoPrestador"></tbody>
-                </table>
+                <!-- TABLA DE HISTORIAL -->
+                <div class="tabla-scroll-prestador">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Entrada</th>
+                                <th>Salida</th>
+                                <th>Horas</th>
+                                <th>Actividad</th>
+                                <th>Acciones</th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaHistorialCompletoPrestador">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- FORMULARIO PARA EDITAR DESDE HISTORIAL -->
+                <section
+                    id="formEditarRegistro"
+                    class="summary hidden"
+                >
+                    <h2>Editar registro</h2>
+
+                    <p>
+                        Corrige la fecha, horario o actividad
+                        del registro seleccionado.
+                    </p>
+
+                    <input
+                        type="hidden"
+                        id="registroEditandoId"
+                    >
+
+                    <div class="form">
+
+                        <label for="editarFecha">Fecha</label>
+                        <input type="date" id="editarFecha">
+
+                        <div class="horario-grid">
+
+                            <div>
+                                <label for="editarEntrada">
+                                    Hora de entrada
+                                </label>
+                                <input type="time" id="editarEntrada">
+                            </div>
+
+                            <div>
+                                <label for="editarSalida">
+                                    Hora de salida
+                                </label>
+                                <input type="time" id="editarSalida">
+                            </div>
+
+                        </div>
+
+                        <label for="editarActividad">
+                            Actividad realizada
+                        </label>
+
+                        <input
+                            type="text"
+                            id="editarActividad"
+                            placeholder="Ejemplo: Mantenimiento preventivo"
+                        >
+
+                        <div class="buttons">
+
+                            <button
+                                id="btnGuardarEdicion"
+                                type="button"
+                            >
+                                Actualizar registro
+                            </button>
+
+                            <button
+                                id="btnCancelarEdicion"
+                                type="button"
+                                class="danger"
+                            >
+                                Cancelar
+                            </button>
+
+                        </div>
+                    </div>
+                </section>
+
             </section>
 
         </section>

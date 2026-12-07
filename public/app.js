@@ -1,14 +1,10 @@
-const nombrePrestadorPanel = document.getElementById("nombrePrestadorPanel");
-const actividadInput = document.getElementById("actividad");
-const btnEntrada = document.getElementById("btnEntrada");
-const btnSalida = document.getElementById("btnSalida");
-const mensaje = document.getElementById("mensaje");
 
+const nombrePrestadorPanel = document.getElementById("nombrePrestadorPanel");
+const mensaje = document.getElementById("mensaje");
 const resumenSection = document.getElementById("resumen");
 const horasAcumuladas = document.getElementById("horasAcumuladas");
 const horasFaltantes = document.getElementById("horasFaltantes");
 const horarioTexto = document.getElementById("horarioTexto");
-const tablaRegistros = document.getElementById("tablaRegistros");
 
 const fechaManual = document.getElementById("fechaManual");
 const entradaManual = document.getElementById("entradaManual");
@@ -29,393 +25,21 @@ const btnVerHistorialCompleto = document.getElementById("btnVerHistorialCompleto
 const btnOcultarHistorialCompleto = document.getElementById("btnOcultarHistorialCompleto");
 const historialCompletoSection = document.getElementById("historialCompletoSection");
 const tablaHistorialCompletoPrestador = document.getElementById("tablaHistorialCompletoPrestador");
+const vistaInicioPrestador = document.getElementById("vistaInicioPrestador");
 
-const prestadorIdActual = sessionStorage.getItem("prestador_id");
-const prestadorNombreActual = sessionStorage.getItem("prestador_nombre");
-const bloqueRegistroDia = document.getElementById("bloqueRegistroDia");
 const bloqueRegistroManual = document.getElementById("bloqueRegistroManual");
 const avisoEstatusPrestador = document.getElementById("avisoEstatusPrestador");
 const etiquetaEstatusPrestador = document.getElementById("etiquetaEstatusPrestador");
 const tituloAvisoEstatus = document.getElementById("tituloAvisoEstatus");
 const textoAvisoEstatus = document.getElementById("textoAvisoEstatus");
 
-async function cargarResumen() {
-  if (!prestadorIdActual) {
-    window.location.href = "index.html";
-    return;
-  }
+const prestadorIdActual = sessionStorage.getItem("prestador_id");
+const prestadorNombreActual = sessionStorage.getItem("prestador_nombre");
 
-  const respuesta = await fetch(`/api/resumen/${prestadorIdActual}`);
-  const data = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(data.mensaje || "Error al cargar resumen.", "error");
-    return;
-  }
-
-  resumenSection.classList.remove("hidden");
-
-  horasAcumuladas.textContent = Number(data.resumen.horas_acumuladas).toFixed(2);
-  horasFaltantes.textContent = Number(data.resumen.horas_faltantes).toFixed(2);
-  horarioTexto.textContent = data.resumen.horario;
-
-  aplicarVistaPorEstatus(data.resumen.estatus);
-
-  tablaRegistros.innerHTML = "";
-
-  if (data.registros.length === 0) {
-    tablaRegistros.innerHTML = `
-      <tr>
-        <td colspan="6">Todavía no tienes registros.</td>
-      </tr>
-    `;
-    return;
-  }
-
-  data.registros.forEach((r) => {
-    const tr = document.createElement("tr");
-
-    tr.innerHTML = `
-      <td>${r.fecha}</td>
-      <td>${r.hora_entrada || "-"}</td>
-      <td>${r.hora_salida || "-"}</td>
-      <td>${Number(r.horas).toFixed(2)}</td>
-      <td>${r.actividad || "-"}</td>
-      <td>
-        <button 
-          class="icon-btn btn-editar-registro"
-          title="Editar registro"
-          data-id="${r.id}"
-          data-fecha="${r.fecha}"
-          data-entrada="${r.hora_entrada || ""}"
-          data-salida="${r.hora_salida || ""}"
-          data-actividad="${r.actividad || ""}"
-          >
-          ✏️
-        </button>
-      </td>
-    `;
-
-    tablaRegistros.appendChild(tr);
-  });
-
-  activarBotonesRegistros();
-}
-
-
-function aplicarVistaPorEstatus(estatus) {
-  const estaFinalizado = estatus === "finalizado";
-  const estaArchivado = estatus === "archivado";
-  const estaBloqueado = estaFinalizado || estaArchivado;
-
-  btnEntrada.disabled = estaBloqueado;
-  btnSalida.disabled = estaBloqueado;
-  btnRegistroManual.disabled = estaBloqueado;
-
-  actividadInput.disabled = estaBloqueado;
-  fechaManual.disabled = estaBloqueado;
-  entradaManual.disabled = estaBloqueado;
-  salidaManual.disabled = estaBloqueado;
-  actividadManual.disabled = estaBloqueado;
-
-  if (!estaBloqueado) {
-    avisoEstatusPrestador.classList.add("hidden");
-    bloqueRegistroDia.classList.remove("hidden");
-    bloqueRegistroManual.classList.remove("hidden");
-    return;
-  }
-
-  avisoEstatusPrestador.classList.remove("hidden");
-  bloqueRegistroDia.classList.add("hidden");
-  bloqueRegistroManual.classList.add("hidden");
-  formEditarRegistro.classList.add("hidden");
-
-  if (estaFinalizado) {
-    etiquetaEstatusPrestador.textContent = "Finalizado";
-    tituloAvisoEstatus.textContent = "Servicio social finalizado";
-    textoAvisoEstatus.textContent =
-      "Este prestador ya fue marcado como finalizado por el responsable. Puede consultar su resumen e historial, pero ya no puede registrar nuevas horas.";
-  }
-
-  if (estaArchivado) {
-    etiquetaEstatusPrestador.textContent = "Archivado";
-    tituloAvisoEstatus.textContent = "Prestador archivado";
-    textoAvisoEstatus.textContent =
-      "Este prestador se encuentra archivado. Sus registros se conservan como historial, pero ya no puede usar el panel de registro.";
-  }
-}
-
-async function cargarHistorialCompleto() {
-  if (!prestadorIdActual) {
-    mostrarMensaje("No se encontró el prestador actual.", "error");
-    return;
-  }
-
-  try {
-    const respuesta = await fetch(`/api/prestadores/${prestadorIdActual}/registros`);
-    const registros = await respuesta.json();
-
-    if (!respuesta.ok) {
-      mostrarMensaje(registros.mensaje || "Error al cargar historial completo.", "error");
-      return;
-    }
-
-    tablaHistorialCompletoPrestador.innerHTML = "";
-
-    if (registros.length === 0) {
-      tablaHistorialCompletoPrestador.innerHTML = `
-        <tr>
-          <td colspan="5">Todavía no tienes registros guardados.</td>
-        </tr>
-      `;
-    } else {
-      registros.forEach((r) => {
-        const tr = document.createElement("tr");
-
-        tr.innerHTML = `
-          <td>${r.fecha}</td>
-          <td>${r.hora_entrada || "-"}</td>
-          <td>${r.hora_salida || "-"}</td>
-          <td>${Number(r.horas).toFixed(2)}</td>
-          <td>${r.actividad || "-"}</td>
-        `;
-
-        tablaHistorialCompletoPrestador.appendChild(tr);
-      });
-    }
-
-    historialCompletoSection.classList.remove("hidden");
-    historialCompletoSection.scrollIntoView({ behavior: "smooth" });
-
-  } catch (error) {
-    mostrarMensaje("Error al conectar con el servidor.", "error");
-  }
-}
-
-function ocultarHistorialCompleto() {
-  historialCompletoSection.classList.add("hidden");
-}
-
-function activarBotonesRegistros() {
-  const botonesEditar = document.querySelectorAll(".btn-editar-registro");
-
-  botonesEditar.forEach((boton) => {
-    boton.addEventListener("click", () => {
-      registroEditandoId.value = boton.dataset.id;
-      editarFecha.value = boton.dataset.fecha;
-      editarEntrada.value = boton.dataset.entrada;
-      editarSalida.value = boton.dataset.salida;
-      editarActividad.value = boton.dataset.actividad;
-
-      bloqueRegistroManual.classList.add("hidden");
-      formEditarRegistro.classList.remove("hidden");
-      formEditarRegistro.scrollIntoView({ behavior: "smooth" });
-    });
-  });
-}
-
-async function registrarEntrada() {
-  if (!prestadorIdActual) {
-    mostrarMensaje("No se encontró el prestador actual.", "error");
-    return;
-  }
-
-  const actividad = actividadInput.value.trim();
-
-  const respuesta = await fetch("/api/entrada", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      prestador_id: prestadorIdActual,
-      actividad
-    })
-  });
-
-  const resultado = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(resultado.mensaje, "error");
-    return;
-  }
-
-  mostrarMensaje(`${resultado.mensaje} Hora: ${resultado.hora_entrada}`, "success");
-  actividadInput.value = "";
-
-  await cargarResumen();
-
-  if (!historialCompletoSection.classList.contains("hidden")) {
-    await cargarHistorialCompleto();
-  }
-}
-
-async function registrarSalida() {
-  if (!prestadorIdActual) {
-    mostrarMensaje("No se encontró el prestador actual.", "error");
-    return;
-  }
-
-  const respuesta = await fetch("/api/salida", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      prestador_id: prestadorIdActual
-    })
-  });
-
-  const resultado = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(resultado.mensaje, "error");
-    return;
-  }
-
-  mostrarMensaje(
-    `${resultado.mensaje} Hora: ${resultado.hora_salida}. Horas: ${Number(resultado.horas).toFixed(2)}`,
-    "success"
-  );
-
-  await cargarResumen();
-
-  if (!historialCompletoSection.classList.contains("hidden")) {
-    await cargarHistorialCompleto();
-  }
-}
-
-async function guardarRegistroManual() {
-  if (!prestadorIdActual) {
-    mostrarMensaje("No se encontró el prestador actual.", "error");
-    return;
-  }
-
-  if (!fechaManual.value || !entradaManual.value || !salidaManual.value) {
-    mostrarMensaje("Completa fecha, hora de entrada y hora de salida.", "error");
-    return;
-  }
-
-  const respuesta = await fetch("/api/registro-manual", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      prestador_id: prestadorIdActual,
-      fecha: fechaManual.value,
-      hora_entrada: entradaManual.value,
-      hora_salida: salidaManual.value,
-      actividad: actividadManual.value.trim()
-    })
-  });
-
-  const resultado = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(resultado.mensaje, "error");
-    return;
-  }
-
-  mostrarMensaje(
-    `${resultado.mensaje} Horas agregadas: ${Number(resultado.horas).toFixed(2)}`,
-    "success"
-  );
-
-  fechaManual.value = "";
-  entradaManual.value = "";
-  salidaManual.value = "";
-  actividadManual.value = "";
-
-  await cargarResumen();
-
-  if (!historialCompletoSection.classList.contains("hidden")) {
-    await cargarHistorialCompleto();
-  }
-}
-
-async function guardarEdicionRegistro() {
-  const id = registroEditandoId.value;
-
-  if (!id) {
-    mostrarMensaje("No hay ningún registro seleccionado para editar.", "error");
-    return;
-  }
-
-  if (!editarFecha.value || !editarEntrada.value || !editarSalida.value) {
-    mostrarMensaje("Completa fecha, hora de entrada y hora de salida.", "error");
-    return;
-  }
-
-  const respuesta = await fetch(`/api/registros/${id}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      fecha: editarFecha.value,
-      hora_entrada: editarEntrada.value,
-      hora_salida: editarSalida.value,
-      actividad: editarActividad.value.trim()
-    })
-  });
-
-  const resultado = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(resultado.mensaje, "error");
-    return;
-  }
-
-  mostrarMensaje(resultado.mensaje, "success");
-  limpiarFormularioEdicion();
-
-  await cargarResumen();
-
-  if (!historialCompletoSection.classList.contains("hidden")) {
-    await cargarHistorialCompleto();
-  }
-}
-
-async function eliminarRegistro(id) {
-  const confirmar = confirm("¿Seguro que deseas eliminar este registro?");
-
-  if (!confirmar) {
-    return;
-  }
-
-  const respuesta = await fetch(`/api/registros/${id}`, {
-    method: "DELETE"
-  });
-
-  const resultado = await respuesta.json();
-
-  if (!respuesta.ok) {
-    mostrarMensaje(resultado.mensaje, "error");
-    return;
-  }
-
-  mostrarMensaje(resultado.mensaje, "success");
-
-  await cargarResumen();
-
-  if (!historialCompletoSection.classList.contains("hidden")) {
-    await cargarHistorialCompleto();
-  }
-}
-
-function limpiarFormularioEdicion() {
-  registroEditandoId.value = "";
-  editarFecha.value = "";
-  editarEntrada.value = "";
-  editarSalida.value = "";
-  editarActividad.value = "";
-  formEditarRegistro.classList.add("hidden");
-  bloqueRegistroManual.classList.remove("hidden");
-}
-
+let puedeEditarRegistros = false;
 let temporizadorMensaje;
 
+// MENSAJES
 function mostrarMensaje(texto, tipo) {
   mensaje.textContent = texto;
   mensaje.className = `mensaje ${tipo}`;
@@ -428,14 +52,410 @@ function mostrarMensaje(texto, tipo) {
   }, 4000);
 }
 
-btnEntrada.addEventListener("click", registrarEntrada);
-btnSalida.addEventListener("click", registrarSalida);
+// FECHAS
+function fechaParaInput(fecha) {
+  return String(fecha || "").slice(0, 10);
+}
+
+function fechaParaMostrar(fecha) {
+  const iso = fechaParaInput(fecha);
+  const partes = iso.split("-");
+
+  return partes.length === 3
+    ? `${partes[2]}/${partes[1]}/${partes[0]}`
+    : iso;
+}
+
+// ESTATUS DEL PRESTADOR
+function aplicarVistaPorEstatus(estatus) {
+  const estaFinalizado = estatus === "finalizado";
+  const estaArchivado = estatus === "archivado";
+  const estaBloqueado = estaFinalizado || estaArchivado;
+
+  puedeEditarRegistros = !estaBloqueado;
+
+  [
+    btnRegistroManual,
+    fechaManual,
+    entradaManual,
+    salidaManual,
+    actividadManual
+  ].forEach(elemento => {
+    elemento.disabled = estaBloqueado;
+  });
+
+  avisoEstatusPrestador.classList.toggle("hidden", !estaBloqueado);
+  bloqueRegistroManual.classList.toggle("hidden", estaBloqueado);
+
+  if (!estaBloqueado) return;
+
+  limpiarFormularioEdicion();
+
+  if (estaFinalizado) {
+    etiquetaEstatusPrestador.textContent = "Finalizado";
+    tituloAvisoEstatus.textContent = "Servicio social finalizado";
+    textoAvisoEstatus.textContent =
+      "Este prestador ya fue marcado como finalizado por el responsable. Puede consultar su resumen e historial, pero ya no puede registrar nuevas horas.";
+  } else {
+    etiquetaEstatusPrestador.textContent = "Archivado";
+    tituloAvisoEstatus.textContent = "Prestador archivado";
+    textoAvisoEstatus.textContent =
+      "Este prestador se encuentra archivado. Sus registros se conservan como historial, pero ya no puede usar el panel de registro.";
+  }
+}
+
+// RESUMEN PERSONAL
+async function cargarResumen() {
+  if (!prestadorIdActual) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  try {
+    const respuesta = await fetch(
+      `/api/resumen/${encodeURIComponent(prestadorIdActual)}`
+    );
+
+    const data = await respuesta.json();
+
+    if (!respuesta.ok) {
+      mostrarMensaje(
+        data.mensaje || "Error al cargar resumen.",
+        "error"
+      );
+      return;
+    }
+
+    horasAcumuladas.textContent =
+      Number(data.resumen.horas_acumuladas).toFixed(2);
+
+    horasFaltantes.textContent =
+      Number(data.resumen.horas_faltantes).toFixed(2);
+
+    horarioTexto.textContent = data.resumen.horario || "---";
+
+    aplicarVistaPorEstatus(data.resumen.estatus);
+    resumenSection.classList.remove("hidden");
+
+  } catch (error) {
+    console.error(error);
+    mostrarMensaje("Error al conectar con el servidor.", "error");
+  }
+}
+
+// CREAR CELDAS DEL HISTORIAL
+function agregarCelda(fila, contenido) {
+  const celda = document.createElement("td");
+  celda.textContent = contenido;
+  fila.appendChild(celda);
+  return celda;
+}
+
+// ABRIR FORMULARIO DE EDICIÓN
+function abrirEditor(registro) {
+  if (!puedeEditarRegistros) return;
+
+  registroEditandoId.value = registro.id;
+  editarFecha.value = fechaParaInput(registro.fecha);
+  editarEntrada.value = registro.hora_entrada || "";
+  editarSalida.value = registro.hora_salida || "";
+  editarActividad.value = registro.actividad || "";
+
+  formEditarRegistro.classList.remove("hidden");
+
+  formEditarRegistro.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// CARGAR HISTORIAL COMPLETO
+async function cargarHistorialCompleto() {
+  if (!prestadorIdActual) {
+    mostrarMensaje("No se encontró el prestador actual.", "error");
+    return;
+  }
+
+  try {
+    const respuesta = await fetch(
+      `/api/prestadores/${encodeURIComponent(prestadorIdActual)}/registros`
+    );
+
+    const registros = await respuesta.json();
+
+    if (!respuesta.ok) {
+      mostrarMensaje(
+        registros.mensaje || "Error al cargar historial.",
+        "error"
+      );
+      return;
+    }
+
+    tablaHistorialCompletoPrestador.replaceChildren();
+
+    if (registros.length === 0) {
+      const fila = document.createElement("tr");
+      const celda = agregarCelda(
+        fila,
+        "Todavía no tienes registros guardados."
+      );
+
+      celda.colSpan = 6;
+      tablaHistorialCompletoPrestador.appendChild(fila);
+
+    } else {
+      registros.forEach(registro => {
+        const fila = document.createElement("tr");
+
+        [
+          fechaParaMostrar(registro.fecha),
+          registro.hora_entrada || "-",
+          registro.hora_salida || "-",
+          Number(registro.horas).toFixed(2),
+          registro.actividad || "-"
+        ].forEach(valor => agregarCelda(fila, valor));
+
+        const acciones = document.createElement("td");
+
+        if (puedeEditarRegistros) {
+          const boton = document.createElement("button");
+
+          boton.type = "button";
+          boton.className = "icon-btn btn-editar-registro";
+          boton.title = "Editar registro";
+
+          boton.setAttribute(
+            "aria-label",
+            `Editar registro del ${fechaParaMostrar(registro.fecha)}`
+          );
+
+          boton.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="18"
+                 height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>
+            </svg>
+          `;
+
+          boton.addEventListener("click", () => {
+            abrirEditor(registro);
+          });
+
+          acciones.appendChild(boton);
+        }
+
+        fila.appendChild(acciones);
+        tablaHistorialCompletoPrestador.appendChild(fila);
+      });
+    }
+
+    vistaInicioPrestador.classList.add("hidden");
+    historialCompletoSection.classList.remove("hidden");
+    btnVerHistorialCompleto.classList.add("hidden");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+
+  } catch (error) {
+    console.error(error);
+    mostrarMensaje("Error al cargar el historial.", "error");
+  }
+}
+
+// LIMPIAR EDICIÓN
+function limpiarFormularioEdicion() {
+  registroEditandoId.value = "";
+  editarFecha.value = "";
+  editarEntrada.value = "";
+  editarSalida.value = "";
+  editarActividad.value = "";
+
+  formEditarRegistro.classList.add("hidden");
+}
+
+// REGRESAR AL PANEL
+function ocultarHistorialCompleto() {
+  limpiarFormularioEdicion();
+
+  historialCompletoSection.classList.add("hidden");
+  vistaInicioPrestador.classList.remove("hidden");
+  btnVerHistorialCompleto.classList.remove("hidden");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+// GUARDAR HORAS MANUALES
+async function guardarRegistroManual() {
+  if (!prestadorIdActual) {
+    mostrarMensaje("No se encontró el prestador actual.", "error");
+    return;
+  }
+
+  if (!puedeEditarRegistros) {
+    mostrarMensaje(
+      "No puedes registrar horas con este estatus.",
+      "error"
+    );
+    return;
+  }
+
+  if (!fechaManual.value || !entradaManual.value || !salidaManual.value) {
+    mostrarMensaje(
+      "Completa fecha, hora de entrada y hora de salida.",
+      "error"
+    );
+    return;
+  }
+
+  btnRegistroManual.disabled = true;
+
+  try {
+    const respuesta = await fetch("/api/registro-manual", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prestador_id: prestadorIdActual,
+        fecha: fechaManual.value,
+        hora_entrada: entradaManual.value,
+        hora_salida: salidaManual.value,
+        actividad: actividadManual.value.trim()
+      })
+    });
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+      mostrarMensaje(
+        resultado.mensaje || "Error al guardar el registro.",
+        "error"
+      );
+      return;
+    }
+
+    mostrarMensaje(
+      `${resultado.mensaje} Horas agregadas: ${Number(resultado.horas).toFixed(2)}`,
+      "success"
+    );
+
+    [
+      fechaManual,
+      entradaManual,
+      salidaManual,
+      actividadManual
+    ].forEach(campo => {
+      campo.value = "";
+    });
+
+    await cargarResumen();
+
+  } catch (error) {
+    console.error(error);
+    mostrarMensaje("Error al conectar con el servidor.", "error");
+
+  } finally {
+    btnRegistroManual.disabled = !puedeEditarRegistros;
+  }
+}
+
+// GUARDAR CAMBIOS DE UN REGISTRO
+async function guardarEdicionRegistro() {
+  const id = registroEditandoId.value;
+
+  if (!id) {
+    mostrarMensaje(
+      "No hay ningún registro seleccionado para editar.",
+      "error"
+    );
+    return;
+  }
+
+  if (!puedeEditarRegistros) {
+    mostrarMensaje(
+      "No puedes editar registros con este estatus.",
+      "error"
+    );
+    return;
+  }
+
+  if (!editarFecha.value || !editarEntrada.value || !editarSalida.value) {
+    mostrarMensaje(
+      "Completa fecha, hora de entrada y hora de salida.",
+      "error"
+    );
+    return;
+  }
+
+  btnGuardarEdicion.disabled = true;
+
+  try {
+    const respuesta = await fetch(
+      `/api/registros/${encodeURIComponent(id)}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          fecha: editarFecha.value,
+          hora_entrada: editarEntrada.value,
+          hora_salida: editarSalida.value,
+          actividad: editarActividad.value.trim()
+        })
+      }
+    );
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+      mostrarMensaje(
+        resultado.mensaje || "Error al actualizar.",
+        "error"
+      );
+      return;
+    }
+
+    limpiarFormularioEdicion();
+
+    await cargarResumen();
+    await cargarHistorialCompleto();
+
+    mostrarMensaje(
+      resultado.mensaje || "Registro actualizado correctamente.",
+      "success"
+    );
+
+  } catch (error) {
+    console.error(error);
+    mostrarMensaje("Error al conectar con el servidor.", "error");
+
+  } finally {
+    btnGuardarEdicion.disabled = false;
+  }
+}
+
+// EVENTOS DE LOS BOTONES
 btnRegistroManual.addEventListener("click", guardarRegistroManual);
 btnGuardarEdicion.addEventListener("click", guardarEdicionRegistro);
 btnCancelarEdicion.addEventListener("click", limpiarFormularioEdicion);
 btnVerHistorialCompleto.addEventListener("click", cargarHistorialCompleto);
 btnOcultarHistorialCompleto.addEventListener("click", ocultarHistorialCompleto);
 
+// INICIALIZACIÓN
 if (!prestadorIdActual) {
   window.location.href = "index.html";
 } else {
