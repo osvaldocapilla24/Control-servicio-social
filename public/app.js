@@ -62,7 +62,7 @@ function fechaParaMostrar(fecha) {
   const partes = iso.split("-");
 
   return partes.length === 3
-    ? `${partes[2]}/${partes[1]}/${partes[0]}`
+    ? `${partes[2]}/${partes[1]}/${partes[0].slice(-2)}`
     : iso;
 }
 

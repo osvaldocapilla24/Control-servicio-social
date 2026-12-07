@@ -1,3 +1,15 @@
+function formatearFechaCorta(fecha) {
+    if (!fecha) return "-";
+
+    const partes = String(fecha).slice(0, 10).split("-");
+
+    if (partes.length !== 3) return fecha;
+
+    const [anio, mes, dia] = partes;
+
+    return `${dia}/${mes}/${anio.slice(-2)}`;
+}
+
 async function cargarResumenProfesor() {
     try {
         const url = periodoSeleccionadoId
@@ -38,8 +50,13 @@ async function cargarResumenProfesor() {
     <td data-label="Carrera">${p.carrera}</td>
     <td data-label="Horario">${p.horario}</td>
     <td data-label="Horas acumuladas">${Number(p.horas_acumuladas).toFixed(2)}</td>
-    <td data-label="Horas faltantes">${Number(p.horas_faltantes).toFixed(2)}</td>
-    <td data-label="Estatus">${p.estatus || "activo"}</td>
+    <td data-label="Horas faltantes">${Math.max(0, Number(p.horas_faltantes)).toFixed(2)}</td>
+    <td data-label="Estatus">
+      <span class="estado-prestador estado-${p.estatus || "activo"}">
+        ${p.estatus === "finalizado" ? "Finalizado" :
+          p.estatus === "archivado" ? "Archivado" : "Activo"}
+      </span>
+    </td>
     <td data-label="Estado de hoy">${p.estado_hoy}</td>
     <td data-label="Acciones">
       <button class="small-btn btn-historial" data-id="${p.id}" data-nombre="${p.nombre}">
@@ -114,7 +131,7 @@ async function verHistorial(id, nombre, desplazar = true) {
 
         <div>
           <span>Horas faltantes</span>
-          <strong>${Number(resumen.horas_faltantes).toFixed(2)}</strong>
+          <strong>${Math.max(0, Number(resumen.horas_faltantes)).toFixed(2)}</strong>
         </div>
 
         <div>
@@ -321,7 +338,7 @@ async function verHistorial(id, nombre, desplazar = true) {
             const tr = document.createElement("tr");
 
             tr.innerHTML = `
-        <td data-label="Fecha">${r.fecha}</td>
+        <td data-label="Fecha">${formatearFechaCorta(r.fecha)}</td>
         <td data-label="Entrada">${r.hora_entrada || "-"}</td>
         <td data-label="Salida">${r.hora_salida || "-"}</td>
         <td data-label="Horas">${Number(r.horas).toFixed(2)}</td>

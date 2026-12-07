@@ -703,7 +703,7 @@ app.post("/api/prestadores", async (req, res) => {
 
     // Buscar únicamente periodos que ya existen y están activos.
     const resultadoPeriodo = await pool.query(
-    `
+      `
       SELECT id, nombre, anio
       FROM periodos
       WHERE nombre = $1
@@ -1090,7 +1090,10 @@ app.get("/api/resumen/:id", async (req, res) => {
         p.horas_requeridas,
         p.estatus,
         COALESCE(SUM(r.horas), 0) AS horas_acumuladas,
-        p.horas_requeridas - COALESCE(SUM(r.horas), 0) AS horas_faltantes
+        GREATEST(
+          p.horas_requeridas - COALESCE(SUM(r.horas), 0),
+          0
+        ) AS horas_faltantes
       FROM prestadores p
       LEFT JOIN registros r ON p.id = r.prestador_id
       WHERE p.id = $1
@@ -1327,7 +1330,10 @@ app.get("/api/profesor/resumen", verificarResponsable, async (req, res) => {
         per.nombre AS periodo,
         per.anio AS anio_periodo,
         COALESCE(SUM(r.horas), 0) AS horas_acumuladas,
-        p.horas_requeridas - COALESCE(SUM(r.horas), 0) AS horas_faltantes,
+        GREATEST(
+        p.horas_requeridas - COALESCE(SUM(r.horas), 0),
+        0
+        ) AS horas_faltantes,
         (
           SELECT
             CASE
@@ -1418,7 +1424,10 @@ app.get("/api/profesor/archivados", verificarResponsable, async (req, res) => {
         per.nombre AS periodo,
         per.anio AS anio_periodo,
         COALESCE(SUM(r.horas), 0) AS horas_acumuladas,
-        p.horas_requeridas - COALESCE(SUM(r.horas), 0) AS horas_faltantes
+        GREATEST(
+         p.horas_requeridas - COALESCE(SUM(r.horas), 0),
+         0
+        ) AS horas_faltantes
       FROM prestadores p
       LEFT JOIN registros r ON p.id = r.prestador_id
       LEFT JOIN periodos per ON p.periodo_id = per.id
@@ -1579,7 +1588,7 @@ app.put("/api/registros/:id", async (req, res) => {
 
 /* ELIMINAR REGISTRO INDIVIDUAL */
 
-app.delete("/api/registros/:id", async (req, res) => {
+app.delete("/api/registros/:id", verificarResponsable, async (req, res) => {
   try {
     const registroId = req.params.id;
 
